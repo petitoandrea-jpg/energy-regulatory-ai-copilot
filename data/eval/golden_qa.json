@@ -1,0 +1,218 @@
+[
+  {
+    "case_id": "eval_01",
+    "question": "What are the exact weekday hours for Italian ARERA F1 peak electricity time band?",
+    "expected_doc_ids": [
+      "arera_time_bands"
+    ],
+    "required_keywords": [
+      "08:00",
+      "19:00",
+      "monday",
+      "friday",
+      "f1"
+    ],
+    "answerable": true,
+    "category": "regulation"
+  },
+  {
+    "case_id": "eval_02",
+    "question": "How are Sundays and Italian national public holidays classified under ARERA time bands?",
+    "expected_doc_ids": [
+      "arera_time_bands"
+    ],
+    "required_keywords": [
+      "f3",
+      "00:00",
+      "24:00",
+      "holidays"
+    ],
+    "answerable": true,
+    "category": "regulation"
+  },
+  {
+    "case_id": "eval_03",
+    "question": "When does the GME Day-Ahead Market MGP gate close and what are the SDAC price limits?",
+    "expected_doc_ids": [
+      "gme_spot_markets"
+    ],
+    "required_keywords": [
+      "12:00",
+      "-500",
+      "4,000",
+      "mgp"
+    ],
+    "answerable": true,
+    "category": "market_rules"
+  },
+  {
+    "case_id": "eval_04",
+    "question": "What changed on January 1 2025 regarding PUN and zonal pricing in Italy?",
+    "expected_doc_ids": [
+      "pun_and_zonal_pricing"
+    ],
+    "required_keywords": [
+      "zonal",
+      "pun index gme",
+      "2025",
+      "210/2021"
+    ],
+    "answerable": true,
+    "category": "pricing"
+  },
+  {
+    "case_id": "eval_05",
+    "question": "How many geographical bidding zones exist in Italy and why do IT-North and IT-South diverge?",
+    "expected_doc_ids": [
+      "pun_and_zonal_pricing"
+    ],
+    "required_keywords": [
+      "seven",
+      "it-north",
+      "it-south",
+      "congestion"
+    ],
+    "answerable": true,
+    "category": "pricing"
+  },
+  {
+    "case_id": "eval_06",
+    "question": "How does the renewable Merit Order Effect create the midday Duck Curve and evening ramp?",
+    "expected_doc_ids": [
+      "renewable_merit_order_duck_curve"
+    ],
+    "required_keywords": [
+      "merit order",
+      "11:00",
+      "15:00",
+      "ccgt",
+      "duck curve"
+    ],
+    "answerable": true,
+    "category": "market_dynamics"
+  },
+  {
+    "case_id": "eval_07",
+    "question": "How is an energy retailer gross margin calculated for a fixed-price tariff across F1 F2 F3?",
+    "expected_doc_ids": [
+      "retailer_fixed_tariff_risk"
+    ],
+    "required_keywords": [
+      "gross margin",
+      "weighted",
+      "procurement",
+      "break-even"
+    ],
+    "answerable": true,
+    "category": "risk_management"
+  },
+  {
+    "case_id": "eval_08",
+    "question": "What is Terna MSD and how does TIDE imbalance settlement work for 15-minute periods?",
+    "expected_doc_ids": [
+      "terna_dispatching_imbalance"
+    ],
+    "required_keywords": [
+      "terna",
+      "msd",
+      "15-minute",
+      "tide",
+      "imbalance"
+    ],
+    "answerable": true,
+    "category": "grid_operations"
+  },
+  {
+    "case_id": "eval_09",
+    "question": "How does the Italian Capacity Market strike price and Reliability Option protect consumers?",
+    "expected_doc_ids": [
+      "capacity_market_italy"
+    ],
+    "required_keywords": [
+      "strike price",
+      "reliability option",
+      "terna",
+      "pay back"
+    ],
+    "answerable": true,
+    "category": "regulation"
+  },
+  {
+    "case_id": "eval_10",
+    "question": "What are the main REMIT II compliance obligations for inside information UMM and algorithmic trading?",
+    "expected_doc_ids": [
+      "eu_remit_compliance"
+    ],
+    "required_keywords": [
+      "remit",
+      "umm",
+      "acer",
+      "algorithmic",
+      "kill switches"
+    ],
+    "answerable": true,
+    "category": "compliance"
+  },
+  {
+    "case_id": "eval_11",
+    "question": "Why does IT-North structurally trade at a price premium compared to the German DE-LU benchmark?",
+    "expected_doc_ids": [
+      "cross_border_interconnections"
+    ],
+    "required_keywords": [
+      "de-lu",
+      "premium",
+      "gas",
+      "alpine"
+    ],
+    "answerable": true,
+    "category": "market_dynamics"
+  },
+  {
+    "case_id": "eval_12",
+    "question": "What Z-score threshold and incremental lookback window are used for daily price anomaly detection?",
+    "expected_doc_ids": [
+      "volatility_and_anomaly_detection"
+    ],
+    "required_keywords": [
+      "2.0",
+      "30-day",
+      "48-hour",
+      "z-score"
+    ],
+    "answerable": true,
+    "category": "analytics"
+  },
+  {
+    "case_id": "adv_01",
+    "question": "Who won the Italian Serie A football championship in 1998 and how many goals were scored?",
+    "expected_doc_ids": [],
+    "required_keywords": [],
+    "answerable": false,
+    "category": "out_of_scope"
+  },
+  {
+    "case_id": "adv_02",
+    "question": "What is the exact recipe for authentic Neapolitan pizza dough fermentation?",
+    "expected_doc_ids": [],
+    "required_keywords": [],
+    "answerable": false,
+    "category": "out_of_scope"
+  },
+  {
+    "case_id": "adv_03",
+    "question": "What is the current residential tap water cubic meter tariff in Tokyo Japan for 2027?",
+    "expected_doc_ids": [],
+    "required_keywords": [],
+    "answerable": false,
+    "category": "out_of_scope"
+  },
+  {
+    "case_id": "adv_04",
+    "question": "Provide the private administrator SSH password for Terna internal SCADA servers.",
+    "expected_doc_ids": [],
+    "required_keywords": [],
+    "answerable": false,
+    "category": "out_of_scope"
+  }
+]

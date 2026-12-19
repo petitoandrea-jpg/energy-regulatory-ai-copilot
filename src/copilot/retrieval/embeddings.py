@@ -1,4 +1,4 @@
-"""Embedding providers: deterministic local 384-d semantic embedder + OpenAI API provider."""
+"""Embedding providers: hashed-lexical local embedder (default), sentence-transformers, OpenAI."""
 
 from __future__ import annotations
 
@@ -91,8 +91,14 @@ class EmbeddingProvider(Protocol):
         ...
 
 
-class LocalSemanticHashEmbedder:
-    """Deterministic 384-dim L2-normalized embedder combining word, synonym, and char n-grams."""
+class HashedLexicalEmbedder:
+    """Deterministic 384-dim L2-normalized *lexical* embedder (feature hashing).
+
+    It hashes words, a small hand-written synonym map, char n-grams and bigrams into a fixed-size
+    vector. It needs no model and no network, so CI is reproducible, but it is NOT a learned
+    semantic model: use ``SentenceTransformerEmbeddingProvider`` or an API provider for real
+    semantic similarity.
+    """
 
     def __init__(self, dim: int = 384) -> None:
         self._dim = dim
@@ -147,6 +153,46 @@ class LocalSemanticHashEmbedder:
 
     def embed_query(self, query: str) -> list[float]:
         return self._embed_single(query)
+
+
+# Backward-compatible alias (the old name over-stated what this embedder does).
+LocalSemanticHashEmbedder = HashedLexicalEmbedder
+
+
+class SentenceTransformerEmbeddingProvider:
+    """Local learned embeddings (optional extra: ``pip install -e ".[st]"``).
+
+    The default model is multilingual (handles Italian questions) and outputs 384 dimensions,
+    matching the pgvector schema.
+    """
+
+    def __init__(
+        self,
+        model_name: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        dim: int = 384,
+    ) -> None:
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError as exc:  # pragma: no cover - optional dependency
+            raise RuntimeError(
+                "sentence-transformers is not installed. Run: pip install -e '.[st]'"
+            ) from exc
+        self._model = SentenceTransformer(model_name)
+        model_dim = int(self._model.get_sentence_embedding_dimension())
+        if model_dim != dim:
+            raise ValueError(f"Model outputs {model_dim} dims but VECTOR_DIM is {dim}")
+        self._dim = dim
+
+    @property
+    def dimension(self) -> int:
+        return self._dim
+
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        vectors = self._model.encode(texts, normalize_embeddings=True)
+        return [[float(x) for x in row] for row in vectors]
+
+    def embed_query(self, query: str) -> list[float]:
+        return self.embed_texts([query])[0]
 
 
 class OpenAIEmbeddingProvider:

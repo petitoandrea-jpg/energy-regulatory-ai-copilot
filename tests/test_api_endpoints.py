@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from copilot.api.main import create_app
@@ -63,3 +64,22 @@ def test_fastapi_end_to_end_endpoints() -> None:
         tel = client.get("/api/v1/metrics/telemetry")
         assert tel.status_code == 200
         assert tel.json()["total_requests"] >= 2
+
+
+def test_ingest_requires_api_key_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INGEST_API_KEY", "demo-secret-key")
+    app = create_app(settings=Settings(database_url=None), bootstrap_corpus=True)
+    payload = {
+        "doc_id": "protected_note",
+        "title": "Protected Ingestion Note",
+        "content": "Smart meters send 15-minute consumption curves to the SII for settlement.",
+        "category": "regulation",
+    }
+    url = "/api/v1/documents/ingest"
+    with TestClient(app) as client:
+        assert client.post(url, json=payload).status_code == 401
+        assert client.post(url, json=payload, headers={"X-API-Key": "wrong"}).status_code == 401
+        ok = client.post(url, json=payload, headers={"X-API-Key": "demo-secret-key"})
+        assert ok.status_code == 200
+        # le altre rotte restano pubbliche
+        assert client.get("/health").status_code == 200

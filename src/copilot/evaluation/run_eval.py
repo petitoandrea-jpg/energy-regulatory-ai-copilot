@@ -8,11 +8,11 @@ import sys
 from pathlib import Path
 
 from copilot.config import Settings
-from copilot.evaluation.harness import run_full_benchmark
+from copilot.evaluation.harness import run_extra_benchmarks, run_full_benchmark
 from copilot.generation.llm import ExtractiveGroundedLLM
 from copilot.generation.rag_pipeline import RAGPipeline
 from copilot.observability.telemetry import TelemetryTracker
-from copilot.retrieval.embeddings import LocalSemanticHashEmbedder
+from copilot.retrieval.embeddings import HashedLexicalEmbedder
 from copilot.retrieval.memory_store import InMemoryHybridStore
 from copilot.retrieval.service import RetrievalService
 
@@ -20,7 +20,7 @@ from copilot.retrieval.service import RetrievalService
 def build_eval_pipeline(settings: Settings) -> RAGPipeline:
     """Create a deterministic self-contained pipeline for reproducible CI evaluation."""
     store = InMemoryHybridStore()
-    embedder = LocalSemanticHashEmbedder(dim=settings.vector_dim)
+    embedder = HashedLexicalEmbedder(dim=settings.vector_dim)
     retrieval = RetrievalService(
         store=store,
         embedder=embedder,
@@ -75,6 +75,19 @@ def main() -> int:
     for k, ok in report["quality_gate_checks"].items():
         status = "PASS" if ok else "FAIL"
         print(f"  - {k}: {status}")
+
+    extra = run_extra_benchmarks(pipeline, settings.eval_dataset_path)
+    if extra:
+        print("\n--- Harder sets (informational, not gating) ---")
+    for name, extra_report in extra.items():
+        s = extra_report["modes"]["hybrid"]["summary"]
+        print(
+            f"[{name.upper():7s}] Recall@5={s['recall_at_5']:.3f} | MRR={s['mrr']:.3f} | "
+            f"FactCov={s['fact_coverage']:.3f} | AbstainAcc={s['abstention_accuracy']:.3f}"
+        )
+        if args.output:
+            out = args.output.with_name(f"{args.output.stem}_{name}.json")
+            out.write_text(json.dumps(extra_report, indent=2), encoding="utf-8")
 
     if args.strict and not report["quality_gate_passed"]:
         return 1

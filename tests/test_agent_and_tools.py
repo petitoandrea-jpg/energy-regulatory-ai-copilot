@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from copilot.agent.tools import calculate_retailer_margin, classify_arera_band
+from copilot.agent.tools import calculate_retailer_margin, classify_arera_band, easter_sunday
 from copilot.agent.workflow import EnergyCopilotAgent
 from copilot.config import Settings
 from copilot.evaluation.run_eval import build_eval_pipeline
@@ -62,3 +62,38 @@ def test_agent_executes_multistep_margin_workflow() -> None:
     assert len(resp.steps) == 5
     expected_nodes = ["plan", "tool_call", "tool_call", "verify", "synthesize"]
     assert [s.node for s in resp.steps] == expected_nodes
+
+
+def test_easter_monday_is_classified_as_f3_holiday() -> None:
+    # Pasqua 2025: 20 aprile -> Lunedi' dell'Angelo 21 aprile 2025 (10:00 e' normalmente F1)
+    res_2025 = classify_arera_band("2025-04-21T10:00:00")
+    assert res_2025["arera_band"] == "F3"
+    assert res_2025["is_public_holiday"] is True
+    # Pasqua 2026: 5 aprile -> Lunedi' dell'Angelo 6 aprile 2026
+    res_2026 = classify_arera_band("2026-04-06T10:00:00")
+    assert res_2026["arera_band"] == "F3"
+    # Il giorno dopo e' un normale martedi' lavorativo
+    assert classify_arera_band("2026-04-07T10:00:00")["arera_band"] == "F1"
+
+
+def test_easter_sunday_known_dates() -> None:
+    from datetime import date
+
+    assert easter_sunday(2024) == date(2024, 3, 31)
+    assert easter_sunday(2025) == date(2025, 4, 20)
+    assert easter_sunday(2026) == date(2026, 4, 5)
+    assert easter_sunday(2038) == date(2038, 4, 25)
+
+
+def test_margin_rejects_invalid_band_weights() -> None:
+    invalid_weights = (
+        {"F1": 0.5, "F2": 0.5},
+        {"F1": -0.1, "F2": 0.6, "F3": 0.5},
+        {"F1": 0.5, "F2": 0.3, "F3": 0.3},
+    )
+    for bad in invalid_weights:
+        try:
+            calculate_retailer_margin(135.0, 148.0, 128.0, 104.0, weights=bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"weights {bad} should have been rejected")

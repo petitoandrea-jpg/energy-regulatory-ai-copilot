@@ -11,7 +11,7 @@ from typing import Any
 
 from copilot.agent.workflow import EnergyCopilotAgent
 from copilot.config import Settings
-from copilot.evaluation.harness import run_full_benchmark
+from copilot.evaluation.harness import run_extra_benchmarks, run_full_benchmark
 from copilot.evaluation.run_eval import build_eval_pipeline
 from copilot.schemas import AgentRequest
 
@@ -30,7 +30,7 @@ def _export_openapi_schema() -> dict[str, Any]:
                 "title": "Energy & Regulatory AI Copilot API",
                 "version": "1.0.0",
                 "description": (
-                    "Production RAG & Agentic AI microservice for the Italian Electricity Market."
+                    "RAG & Agentic AI portfolio project for the Italian Electricity Market."
                 ),
             },
             "paths": {
@@ -54,6 +54,7 @@ def _render_portal_html(
     doc_count: int,
     chunk_count: int,
     generated_at: str,
+    extra_reports: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     hyb = report["modes"]["hybrid"]["summary"]
     den = report["modes"]["dense"]["summary"]
@@ -65,10 +66,39 @@ def _render_portal_html(
         else '<span class="badge fail">CI QUALITY GATE: FAILED</span>'
     )
 
+    extra_rows = ""
+    for set_name, extra_report in (extra_reports or {}).items():
+        for label, mode in (("Hybrid", "hybrid"), ("Dense", "dense"), ("Lexical", "lexical")):
+            es = extra_report["modes"][mode]["summary"]
+            extra_rows += (
+                f"<tr><td><code>{html.escape(set_name)}</code></td><td>{label}</td>"
+                f"<td>{_pct(es['recall_at_5'])}</td><td>{es['mrr']:.3f}</td>"
+                f"<td>{_pct(es['fact_coverage'])}</td><td>{_pct(es['grounded_rate'])}</td>"
+                f"<td>{_pct(es['abstention_accuracy'])}</td></tr>"
+            )
+    extra_html = ""
+    if extra_rows:
+        extra_html = f"""
+    <h2>1b. Harder sets (informational, not gated)</h2>
+    <div class="panel">
+      <p style="margin-top:0;">
+        <code>hard</code> was used while developing the abstention rule, so it is no longer
+        held-out. <code>holdout</code> was written beforehand and measured before and after the
+        change. Known weaknesses: questions about live values (&ldquo;current PUN&rdquo;) and
+        Italian questions against an English corpus with the default lexical embedder.
+      </p>
+      <table>
+        <thead><tr><th>Set</th><th>Strategy</th><th>Recall@5</th><th>MRR</th>
+        <th>Fact Coverage</th><th>Grounded</th><th>Abstention Acc.</th></tr></thead>
+        <tbody>{extra_rows}</tbody>
+      </table>
+    </div>
+"""
+
     mode_rows = ""
     for label, s in [
         ("Hybrid RRF (Vector + Lexical)", hyb),
-        ("Dense Vector Only (384-d Cosine)", den),
+        ("Dense Only (384-d cosine, hashed-lexical embedder)", den),
         ("Lexical Only (BM25 / GIN FTS)", lex),
     ]:
         mode_rows += f"""
@@ -249,9 +279,15 @@ def _render_portal_html(
       <div>
         <h1>Energy &amp; Regulatory AI Copilot</h1>
         <p class="subtitle">
-          Production RAG &amp; Agentic AI Microservice for the Italian Electricity Market
+          RAG &amp; Agentic AI portfolio project for the Italian Electricity Market
           (ARERA, GME, Terna, REMIT) &mdash; FastAPI, PostgreSQL 16 + pgvector Hybrid Search,
           Hallucination Guardrails, and Automated Statistical CI Quality Gate.
+        </p>
+        <p class="subtitle" style="margin-top:8px;">
+          <strong>Scope &amp; limits:</strong> default mode is deterministic (extractive answers,
+          hashed-lexical embeddings, no LLM). The benchmark is small and written by the author, so
+          its metrics are indicative, not production evidence. This page is a static report built
+          by CI; the API runs locally with Docker. Not regulatory or legal advice.
         </p>
         <div style="margin-top: 12px;">{gate_badge}</div>
       </div>
@@ -267,8 +303,8 @@ def _render_portal_html(
       <div class="kpi"><div class="label">Hybrid Recall@5</div><div class="value">{_pct(hyb['recall_at_5'])}</div><div class="sub">Threshold &ge; 85.0%</div></div>
       <div class="kpi"><div class="label">Hybrid MRR / NDCG@5</div><div class="value">{hyb['mrr']:.2f} / {hyb['ndcg_at_5']:.2f}</div><div class="sub">Top-1 ranking precision</div></div>
       <div class="kpi"><div class="label">Grounded Rate</div><div class="value">{_pct(hyb['grounded_rate'])}</div><div class="sub">Citations valid: {_pct(hyb['citation_validity_rate'])}</div></div>
-      <div class="kpi"><div class="label">Adversarial Abstention</div><div class="value">{_pct(hyb['abstention_accuracy'])}</div><div class="sub">0 hallucinations out-of-scope</div></div>
-      <div class="kpi"><div class="label">Fact Coverage</div><div class="value">{_pct(hyb['fact_coverage'])}</div><div class="sub">Golden QA benchmark (16 cases)</div></div>
+      <div class="kpi"><div class="label">Adversarial Abstention</div><div class="value">{_pct(hyb['abstention_accuracy'])}</div><div class="sub">{hyb['adversarial_cases']} out-of-scope cases</div></div>
+      <div class="kpi"><div class="label">Fact Coverage</div><div class="value">{_pct(hyb['fact_coverage'])}</div><div class="sub">Golden QA benchmark ({hyb['answerable_cases'] + hyb['adversarial_cases']} cases)</div></div>
       <div class="kpi"><div class="label">Indexed Corpus</div><div class="value">{doc_count} docs</div><div class="sub">{chunk_count} chunks &middot; {hyb['avg_latency_ms']:.2f} ms avg</div></div>
     </div>
 
@@ -292,13 +328,14 @@ def _render_portal_html(
       </table>
     </div>
 
+    {extra_html}
     <h2>2. Stateful Multi-Step Agent Trace (RAG + Deterministic Margin Calculator)</h2>
     <div class="panel">
       <p style="margin-top:0;"><strong>Sample Query:</strong> <em>{html.escape(agent_demo['question'])}</em></p>
       <div class="agent-grid">
         <div>{step_cards}</div>
         <div>
-          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;">DETERMINISTIC TOOL OUTPUT (ZERO LLM ARITHMETIC HALLUCINATION)</div>
+          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;">DETERMINISTIC TOOL OUTPUT (ARITHMETIC DONE IN CODE, NOT BY AN LLM)</div>
           <div class="quant-box">{html.escape(json.dumps(quant, indent=2))}</div>
           <div style="font-size:0.82rem; color:var(--muted); margin:12px 0 6px;">GROUNDED SYNTHESIS</div>
           <div class="step-card"><p>{html.escape(agent_demo['answer'])}</p></div>
@@ -375,6 +412,7 @@ def build_portal(output_dir: Path) -> None:
     settings = Settings.from_env()
     pipeline = build_eval_pipeline(settings)
     report = run_full_benchmark(pipeline, settings.eval_dataset_path)
+    extra_reports = run_extra_benchmarks(pipeline, settings.eval_dataset_path)
 
     agent = EnergyCopilotAgent(pipeline)
     demo_resp = agent.run(
@@ -395,6 +433,10 @@ def build_portal(output_dir: Path) -> None:
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
 
     (output_dir / "eval_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    for set_name, extra_report in extra_reports.items():
+        (output_dir / f"eval_report_{set_name}.json").write_text(
+            json.dumps(extra_report, indent=2), encoding="utf-8"
+        )
     (output_dir / "openapi.json").write_text(json.dumps(openapi_spec, indent=2), encoding="utf-8")
     html_text = _render_portal_html(
         report=report,
@@ -402,6 +444,7 @@ def build_portal(output_dir: Path) -> None:
         doc_count=doc_count,
         chunk_count=chunk_count,
         generated_at=generated_at,
+        extra_reports=extra_reports,
     )
     (output_dir / "index.html").write_text(html_text, encoding="utf-8")
 

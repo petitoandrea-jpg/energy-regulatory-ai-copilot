@@ -1,4 +1,4 @@
-"""Structured JSON logging utilities for production observability."""
+"""Structured JSON logging utilities for observability."""
 
 from __future__ import annotations
 

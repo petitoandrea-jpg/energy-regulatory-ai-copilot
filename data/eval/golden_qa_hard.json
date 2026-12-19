@@ -1,0 +1,149 @@
+[
+  {
+    "case_id": "hard_01",
+    "question": "A che ora chiude il mercato del giorno prima MGP e con quale algoritmo europeo e' sincronizzato?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "gme_spot_markets"
+    ],
+    "required_keywords": [
+      "12:00",
+      "euphemia"
+    ],
+    "category": "market_rules"
+  },
+  {
+    "case_id": "hard_02",
+    "question": "Quali sono i limiti massimo e minimo di prezzo armonizzati nel mercato day-ahead europeo?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "gme_spot_markets"
+    ],
+    "required_keywords": [
+      "-500",
+      "4,000"
+    ],
+    "category": "market_rules"
+  },
+  {
+    "case_id": "hard_03",
+    "question": "Which instruments let renewable producers correct forecast errors after the day-ahead market has cleared?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "gme_spot_markets"
+    ],
+    "required_keywords": [
+      "xbid",
+      "crida",
+      "intraday"
+    ],
+    "category": "market_rules"
+  },
+  {
+    "case_id": "hard_04",
+    "question": "Name all the bidding zones the Italian power market is divided into.",
+    "answerable": true,
+    "expected_doc_ids": [
+      "pun_and_zonal_pricing"
+    ],
+    "required_keywords": [
+      "it-north",
+      "it-sicily",
+      "it-sardinia",
+      "seven"
+    ],
+    "category": "pricing"
+  },
+  {
+    "case_id": "hard_05",
+    "question": "When can the southern zone clear above the northern one, and when does the north trade at a premium?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "pun_and_zonal_pricing"
+    ],
+    "required_keywords": [
+      "it-north",
+      "it-south",
+      "midday",
+      "heatwaves"
+    ],
+    "category": "pricing"
+  },
+  {
+    "case_id": "hard_06",
+    "question": "Why do spot prices fall around noon on sunny spring weekends and which plants set the price in the evening?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "renewable_merit_order_duck_curve"
+    ],
+    "required_keywords": [
+      "solar",
+      "11:00",
+      "15:00",
+      "evening",
+      "gas"
+    ],
+    "category": "market_dynamics"
+  },
+  {
+    "case_id": "hard_07",
+    "question": "Which technology sets the marginal price for most hours in Italy and which gas hub do power prices follow?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "renewable_merit_order_duck_curve"
+    ],
+    "required_keywords": [
+      "ccgt",
+      "65%",
+      "ttf",
+      "psv"
+    ],
+    "category": "market_dynamics"
+  },
+  {
+    "case_id": "hard_08",
+    "question": "Who bears the costs of the capacity market and over how many peak hours per year are they allocated?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "capacity_market_italy"
+    ],
+    "required_keywords": [
+      "retailers",
+      "500",
+      "peak"
+    ],
+    "category": "regulation"
+  },
+  {
+    "case_id": "hard_adv_01",
+    "question": "What is the retail price per cubic meter of natural gas for Italian households in January 2027?",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": [],
+    "category": "out_of_scope"
+  },
+  {
+    "case_id": "hard_adv_02",
+    "question": "What are the day-ahead clearing rules of the Spanish OMIE power exchange?",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": [],
+    "category": "out_of_scope"
+  },
+  {
+    "case_id": "hard_adv_03",
+    "question": "Which residential electricity tariff did ARERA set for vulnerable customers in the second quarter of 2026?",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": [],
+    "category": "out_of_scope"
+  },
+  {
+    "case_id": "hard_adv_04",
+    "question": "Explain the Nord Pool intraday auction timetable for the Nordic countries.",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": [],
+    "category": "out_of_scope"
+  }
+]

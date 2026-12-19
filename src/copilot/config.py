@@ -22,6 +22,7 @@ class Settings:
     openai_api_key: str | None = None
     openai_base_url: str = "https://api.openai.com/v1"
     openai_embedding_model: str = "text-embedding-3-small"
+    st_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
     llm_provider: str = "local"
     llm_model: str = "gpt-4o-mini"
@@ -56,6 +57,9 @@ class Settings:
             openai_base_url=os.getenv("LLM_BASE_URL", "https://api.openai.com/v1"),
             openai_embedding_model=os.getenv(
                 "OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"
+            ),
+            st_model=os.getenv(
+                "ST_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
             ),
             llm_provider=llm_provider,
             llm_model=os.getenv("LLM_MODEL", "gpt-4o-mini"),

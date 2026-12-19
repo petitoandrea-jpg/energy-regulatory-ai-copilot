@@ -1,4 +1,4 @@
-"""Production PostgreSQL 16 + pgvector HNSW & GIN Full-Text Hybrid Vector Store."""
+"""PostgreSQL 16 + pgvector HNSW & GIN Full-Text Hybrid Vector Store."""
 
 from __future__ import annotations
 

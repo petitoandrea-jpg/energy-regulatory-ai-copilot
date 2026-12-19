@@ -204,7 +204,7 @@ class EnergyCopilotAgent:
         if intent == "retailer_margin_simulation_and_regulation":
             summary = (
                 f"Quantitative Margin Simulation: At a fixed tariff of "
-                f"{quant_result['fixed_tariff_eur_mwh']} EUR/MWh, the ARERA-weighted "
+                f"{quant_result['fixed_tariff_eur_mwh']} EUR/MWh, the band-weighted "
                 f"procurement cost is {quant_result['weighted_procurement_eur_mwh']} EUR/MWh "
                 f"and the break-even tariff (including {quant_result['imbalance_buffer_eur_mwh']} "
                 f"EUR/MWh buffer) is {quant_result['break_even_tariff_eur_mwh']} EUR/MWh, "

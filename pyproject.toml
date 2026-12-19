@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "energy-regulatory-ai-copilot"
 version = "1.0.0"
-description = "Production RAG & Agentic AI microservice for the Italian electricity market (FastAPI, PostgreSQL 16 + pgvector, CI Quality Gate)"
+description = "RAG & agentic AI portfolio project for the Italian electricity market (FastAPI, PostgreSQL 16 + pgvector, CI quality gate)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -24,6 +24,9 @@ dependencies = [
 dev = [
     "pytest>=8.2.0,<9.0.0",
     "ruff>=0.6.0,<1.0.0",
+]
+st = [
+    "sentence-transformers>=3.0.0",
 ]
 
 [tool.setuptools.packages.find]

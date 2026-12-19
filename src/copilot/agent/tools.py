@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
-DEFAULT_ARERA_WEIGHTS = {"F1": 0.36, "F2": 0.28, "F3": 0.36}
+# Profilo di consumo IPOTETICO usato come default nelle simulazioni (non valori ufficiali ARERA).
+DEFAULT_PORTFOLIO_WEIGHTS = {"F1": 0.36, "F2": 0.28, "F3": 0.36}
+DEFAULT_ARERA_WEIGHTS = DEFAULT_PORTFOLIO_WEIGHTS  # alias mantenuto per retrocompatibilita'
 
 ITALIAN_FIXED_HOLIDAYS = frozenset(
     {
@@ -23,6 +25,28 @@ ITALIAN_FIXED_HOLIDAYS = frozenset(
 )
 
 
+def easter_sunday(year: int) -> date:
+    """Domenica di Pasqua (calendario gregoriano, algoritmo anonimo di Meeus/Jones/Butcher)."""
+    a = year % 19
+    b, c = divmod(year, 100)
+    d, e = divmod(b, 4)
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    ell = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * ell) // 451
+    month, day = divmod(h + ell - 7 * m + 114, 31)
+    return date(year, month, day + 1)
+
+
+def is_italian_national_holiday(day: date) -> bool:
+    """Festivi nazionali fissi piu' il Lunedi' dell'Angelo (giorno dopo Pasqua)."""
+    if (day.month, day.day) in ITALIAN_FIXED_HOLIDAYS:
+        return True
+    return day == easter_sunday(day.year) + timedelta(days=1)
+
+
 def classify_arera_band(
     local_iso_timestamp: str,
     is_public_holiday: bool = False,
@@ -31,12 +55,12 @@ def classify_arera_band(
     dt = datetime.fromisoformat(local_iso_timestamp)
     weekday = dt.weekday()
     hour = dt.hour
-    auto_holiday = (dt.month, dt.day) in ITALIAN_FIXED_HOLIDAYS
+    auto_holiday = is_italian_national_holiday(dt.date())
     holiday = is_public_holiday or auto_holiday
 
     if holiday or weekday == 6:
         band = "F3"
-        rule = "Sunday or Italian national public holiday (00:00-24:00)"
+        rule = "Sunday or Italian national public holiday, incl. Easter Monday (00:00-24:00)"
     elif weekday == 5:
         if 7 <= hour < 23:
             band = "F2"
@@ -75,10 +99,15 @@ def calculate_retailer_margin(
     weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Compute weighted wholesale procurement cost, break-even tariff, and gross margin."""
-    w = weights or DEFAULT_ARERA_WEIGHTS
+    w = weights or DEFAULT_PORTFOLIO_WEIGHTS
+    missing = {"F1", "F2", "F3"} - set(w)
+    if missing:
+        raise ValueError(f"Band weights missing keys: {sorted(missing)}")
+    if any(w[band] < 0 for band in ("F1", "F2", "F3")):
+        raise ValueError("Band weights must be non-negative")
     weight_sum = w["F1"] + w["F2"] + w["F3"]
     if abs(weight_sum - 1.0) > 1e-6:
-        raise ValueError(f"ARERA band weights must sum to 1.0 (got {weight_sum:.4f})")
+        raise ValueError(f"Band weights must sum to 1.0 (got {weight_sum:.4f})")
 
     weighted_procurement = (
         w["F1"] * f1_price_eur_mwh

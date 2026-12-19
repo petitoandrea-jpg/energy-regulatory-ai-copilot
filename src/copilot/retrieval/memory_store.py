@@ -1,4 +1,4 @@
-"""Zero-dependency In-Memory Hybrid Store (Cosine Vector + BM25 + RRF)."""
+"""In-memory hybrid store (Cosine Vector + BM25 + RRF)."""
 
 from __future__ import annotations
 

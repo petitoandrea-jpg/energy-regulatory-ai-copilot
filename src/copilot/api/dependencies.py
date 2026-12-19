@@ -13,8 +13,9 @@ from copilot.observability.logging import get_logger
 from copilot.observability.telemetry import TelemetryTracker
 from copilot.retrieval.embeddings import (
     EmbeddingProvider,
-    LocalSemanticHashEmbedder,
+    HashedLexicalEmbedder,
     OpenAIEmbeddingProvider,
+    SentenceTransformerEmbeddingProvider,
 )
 from copilot.retrieval.memory_store import InMemoryHybridStore
 from copilot.retrieval.pgvector_store import PgVectorStore
@@ -53,8 +54,12 @@ def create_service_container(
             base_url=cfg.openai_base_url,
             dim=cfg.vector_dim,
         )
+    elif cfg.embedding_provider == "sentence-transformers":
+        embedder = SentenceTransformerEmbeddingProvider(
+            model_name=cfg.st_model, dim=cfg.vector_dim
+        )
     else:
-        embedder = LocalSemanticHashEmbedder(dim=cfg.vector_dim)
+        embedder = HashedLexicalEmbedder(dim=cfg.vector_dim)
 
     store: VectorStoreProtocol
     if cfg.database_url:

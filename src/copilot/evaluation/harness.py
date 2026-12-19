@@ -21,7 +21,7 @@ from copilot.schemas import QueryRequest, RetrievalMode
 
 @dataclass(frozen=True)
 class QualityGateThresholds:
-    """Minimum production thresholds enforced in GitHub Actions CI."""
+    """Minimum quality thresholds enforced in GitHub Actions CI."""
 
     min_recall_at_5: float = 0.85
     min_mrr: float = 0.75
@@ -217,3 +217,22 @@ def run_full_benchmark(
         },
         "statistical_comparisons": stat_tests,
     }
+
+
+EXTRA_EVAL_SETS = {
+    "hard": "golden_qa_hard.json",
+    "holdout": "golden_qa_holdout.json",
+}
+
+
+def run_extra_benchmarks(
+    pipeline: RAGPipeline,
+    main_dataset_path: Path,
+) -> dict[str, dict[str, Any]]:
+    """Run optional harder sets stored next to the main dataset (informational, never gating)."""
+    reports: dict[str, dict[str, Any]] = {}
+    for name, filename in EXTRA_EVAL_SETS.items():
+        path = main_dataset_path.with_name(filename)
+        if path.exists():
+            reports[name] = run_full_benchmark(pipeline, path)
+    return reports

@@ -8,13 +8,47 @@ from copilot.retrieval.embeddings import SYNONYM_MAP, tokenize_text
 from copilot.schemas import Citation, GuardrailReport, RetrievedChunk
 
 CITATION_TAG_RE = re.compile(r"\[([a-zA-Z0-9_\-]+#c\d+)\]")
+NUMBER_RE = re.compile(r"\d+(?:[.,:]\d+)*")
+YEAR_RE = re.compile(r"20\d{2}")
+# Capitalized words that are too generic to require evidence (nationalities, days, months).
+GENERIC_CAPITALIZED = frozenset(
+    {
+        "italy", "italian", "european", "europe", "eu", "monday", "tuesday", "wednesday",
+        "thursday", "friday", "saturday", "sunday", "january", "february", "march", "april",
+        "may", "june", "july", "august", "september", "october", "november", "december",
+    }
+)
 SECURITY_BLOCK_TERMS = frozenset(
     {"password", "passwords", "ssh", "scada", "credentials", "secret_key", "private_key"}
 )
 
 
+def extract_numbers(text: str) -> set[str]:
+    """Return normalized numeric tokens (hours, percentages, amounts) found in text."""
+    return {m.replace(",", ".") for m in NUMBER_RE.findall(text)}
+
+
+def find_unsupported_entities(question: str, chunks: list[RetrievedChunk]) -> list[str]:
+    """Named entities, acronyms and years in the question that never appear in the evidence.
+
+    A question about "OMIE", "Nord Pool" or "2027" cannot be answered from documents that never
+    mention them, even when generic words (market, price, gas) match well.
+    """
+    context = " ".join(f"{c.title} {c.content}" for c in chunks).lower()
+    missing: list[str] = []
+    for idx, raw in enumerate(question.split()):
+        word = re.sub(r"['\u2019]s$", "", raw.strip(".,;:!?()\"'"))
+        if len(word) < 3:
+            continue
+        is_year = bool(YEAR_RE.fullmatch(word))
+        is_entity = idx > 0 and word[0].isupper() and word.lower() not in GENERIC_CAPITALIZED
+        if (is_year or is_entity) and word.lower() not in context and word.lower() not in missing:
+            missing.append(word.lower())
+    return missing
+
+
 def compute_retrieval_confidence(question: str, chunks: list[RetrievedChunk]) -> float:
-    """Compute a calibrated [0, 1] confidence score combining semantic and lexical evidence."""
+    """Heuristic [0, 1] confidence score (hand-tuned weights, not statistically calibrated)."""
     if not chunks:
         return 0.0
 
@@ -40,6 +74,8 @@ def compute_retrieval_confidence(question: str, chunks: list[RetrievedChunk]) ->
     dense_signal = min(1.0, max(0.0, best_dense))
 
     confidence = 0.45 * best_overlap + 0.35 * dense_signal + 0.20 * lex_signal
+    if find_unsupported_entities(question, chunks):
+        confidence = min(confidence, 0.25)
     return round(min(1.0, confidence), 4)
 
 
@@ -91,7 +127,14 @@ def verify_answer_grounding(
     grounding_ratio = (
         len(ans_tokens & ctx_tokens) / max(1, len(ans_tokens)) if ans_tokens else 0.0
     )
-    is_grounded = citation_validity >= 0.8 and grounding_ratio >= 0.65 and len(valid_ids) > 0
+    ctx_text = " ".join(f"{c.title} {c.content}" for c in chunks)
+    unsupported_numbers = sorted(extract_numbers(ans_clean) - extract_numbers(ctx_text))
+    is_grounded = (
+        citation_validity >= 0.8
+        and grounding_ratio >= 0.65
+        and len(valid_ids) > 0
+        and not unsupported_numbers
+    )
 
     citations = [
         Citation(
@@ -106,12 +149,18 @@ def verify_answer_grounding(
         for cid in valid_ids
     ]
 
-    reason = (
-        f"Verified grounded response (support={grounding_ratio:.2f}, "
-        f"citations={len(citations)}/{len(cited_ids)})."
-        if is_grounded
-        else f"Low grounding support ({grounding_ratio:.2f}) or invalid citations."
-    )
+    if is_grounded:
+        reason = (
+            f"Verified grounded response (support={grounding_ratio:.2f}, "
+            f"citations={len(citations)}/{len(cited_ids)})."
+        )
+    elif unsupported_numbers:
+        reason = (
+            "Numeric claims not found in the retrieved context: "
+            f"{', '.join(unsupported_numbers[:5])}."
+        )
+    else:
+        reason = f"Low grounding support ({grounding_ratio:.2f}) or invalid citations."
 
     return (
         GuardrailReport(

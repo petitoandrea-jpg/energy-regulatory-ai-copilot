@@ -1,0 +1,108 @@
+[
+  {
+    "case_id": "ho_01",
+    "category": "pricing",
+    "question": "Under which legislative decree did the PUN get replaced by the PUN Index GME?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "pun_and_zonal_pricing"
+    ],
+    "required_keywords": [
+      "210/2021"
+    ]
+  },
+  {
+    "case_id": "ho_02",
+    "category": "regulation",
+    "question": "What is the typical number of high-load hours used to allocate Capacity Market costs to retailers?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "capacity_market_italy"
+    ],
+    "required_keywords": [
+      "500",
+      "retailers"
+    ]
+  },
+  {
+    "case_id": "ho_03",
+    "category": "market_rules",
+    "question": "What are the three complementary regional intraday auctions that run alongside continuous trading at GME?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "gme_spot_markets"
+    ],
+    "required_keywords": [
+      "crida",
+      "mi-a1",
+      "mi-a3"
+    ]
+  },
+  {
+    "case_id": "ho_04",
+    "category": "market_dynamics",
+    "question": "At what renewable share do sunny spring weekends push spot prices sharply downward?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "renewable_merit_order_duck_curve"
+    ],
+    "required_keywords": [
+      "60%",
+      "75%"
+    ]
+  },
+  {
+    "case_id": "ho_05",
+    "category": "market_dynamics",
+    "question": "Quando si verifica la rampa serale dei prezzi e quali impianti devono aumentare la produzione?",
+    "answerable": true,
+    "expected_doc_ids": [
+      "renewable_merit_order_duck_curve"
+    ],
+    "required_keywords": [
+      "17:00",
+      "21:00",
+      "ccgt"
+    ]
+  },
+  {
+    "case_id": "ho_adv_01",
+    "category": "out_of_scope",
+    "question": "What is the current PUN Index GME value for this month?",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": []
+  },
+  {
+    "case_id": "ho_adv_02",
+    "category": "out_of_scope",
+    "question": "How does the French grid operator RTE settle imbalance?",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": []
+  },
+  {
+    "case_id": "ho_adv_03",
+    "category": "out_of_scope",
+    "question": "Which Italian provider offers the cheapest 2026 fixed-price electricity plan?",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": []
+  },
+  {
+    "case_id": "ho_adv_04",
+    "category": "out_of_scope",
+    "question": "How do German TSOs like Amprion handle redispatch costs?",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": []
+  },
+  {
+    "case_id": "ho_adv_05",
+    "category": "out_of_scope",
+    "question": "Summarize the plot of the Italian novel The Leopard.",
+    "answerable": false,
+    "expected_doc_ids": [],
+    "required_keywords": []
+  }
+]

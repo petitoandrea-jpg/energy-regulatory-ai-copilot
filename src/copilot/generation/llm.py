@@ -26,7 +26,11 @@ class LLMProvider(Protocol):
 
 
 class ExtractiveGroundedLLM:
-    """Deterministic zero-hallucination synthesizer that extracts and cites relevant facts."""
+    """Deterministic extractive synthesizer: copies the most relevant sentences and cites them.
+
+    It uses no generative model, so its answers cannot add facts; it also means grounding
+    metrics measured with it say little about how a real LLM would behave.
+    """
 
     @property
     def model_name(self) -> str:
@@ -85,7 +89,7 @@ class ExtractiveGroundedLLM:
 
 
 class OpenAICompatibleLLM:
-    """Production client for OpenAI, Azure OpenAI, Groq, or Ollama chat-completions APIs."""
+    """Client for OpenAI-compatible chat-completions APIs (OpenAI, Azure OpenAI, Groq, Ollama)."""
 
     SYSTEM_PROMPT = (
         "You are an expert Italian Electricity Market and ARERA Regulatory AI Copilot. "

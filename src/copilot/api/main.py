@@ -1,14 +1,16 @@
-"""Production FastAPI microservice for the Energy & Regulatory AI Copilot."""
+"""FastAPI microservice for the Energy & Regulatory AI Copilot."""
 
 from __future__ import annotations
 
+import os
+import secrets
 import time
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from copilot.api.dependencies import ServiceContainer, create_service_container
@@ -25,6 +27,18 @@ from copilot.schemas import (
 )
 
 logger = get_logger("copilot.api")
+
+
+def require_ingest_key(x_api_key: Annotated[str | None, Header()] = None) -> None:
+    """Protect the ingestion endpoint when INGEST_API_KEY is set (open otherwise: demo only)."""
+    expected = os.getenv("INGEST_API_KEY")
+    if expected and not secrets.compare_digest(x_api_key or "", expected):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key header")
+
+
+def _cors_origins() -> list[str]:
+    raw = os.getenv("CORS_ALLOW_ORIGINS", "*")
+    return [origin.strip() for origin in raw.split(",") if origin.strip()] or ["*"]
 
 
 def create_app(
@@ -44,7 +58,7 @@ def create_app(
     app = FastAPI(
         title="Energy & Regulatory AI Copilot API",
         description=(
-            "Production-grade RAG & Agentic AI microservice for the Italian Electricity Market "
+            "RAG & Agentic AI portfolio project for the Italian Electricity Market "
             "(ARERA, GME, Terna, REMIT) powered by FastAPI, PostgreSQL 16 + pgvector Hybrid "
             "Search (HNSW + Full-Text RRF), deterministic financial tools, hallucination "
             "guardrails, and statistical CI evaluation."
@@ -55,7 +69,7 @@ def create_app(
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=_cors_origins(),
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -92,7 +106,12 @@ def create_app(
             "indexed_chunks": chunk_count,
         }
 
-    @app.post("/api/v1/documents/ingest", response_model=IngestResponse, tags=["Ingestion"])
+    @app.post(
+        "/api/v1/documents/ingest",
+        response_model=IngestResponse,
+        tags=["Ingestion"],
+        dependencies=[Depends(require_ingest_key)],
+    )
     async def ingest_document(payload: DocumentInput, request: Request) -> IngestResponse:
         """Chunk, embed, and idempotently upsert a regulatory document via SHA-256 hashing."""
         container = _get_container(request)
